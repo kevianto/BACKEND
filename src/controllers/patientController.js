@@ -10,8 +10,16 @@ export const createPatient = async (req, res) => {
     const { firstName, lastName, gender, dob } = req.body;
 
     // Generate unique hospital patient ID
-    const count = await Patient.countDocuments();
-    const generatedPatientId = `PAT-${String(count + 1).padStart(4, "0")}`;
+    const latestPatient = await Patient.findOne().sort({ patientId: -1 });
+    let nextPatientNumber = 1;
+
+    if (latestPatient) {
+      const lastPatientId = latestPatient.patientId;
+      const lastNumber = parseInt(lastPatientId.substring(4));
+      nextPatientNumber = lastNumber + 1;
+    }
+
+    const generatedPatientId = `PAT-${String(nextPatientNumber).padStart(4, "0")}`;
 
     const patient = await Patient.create({
       patientId: generatedPatientId,
@@ -42,7 +50,7 @@ export const createPatient = async (req, res) => {
  */
 export const getPatients = async (req, res) => {
   try {
-    const patients = await Patient.find().sort({ createdAt: -1 });
+    const patients = await Patient.find().sort({ createdAt: -1 }).populate("vitals");
 
     res.status(200).json({
       success: true,
@@ -71,12 +79,12 @@ export const getPatientById = async (req, res) => {
 
     // Check if it's a valid Mongo ObjectId
     if (mongoose.Types.ObjectId.isValid(id)) {
-      patient = await Patient.findById(id);
+      patient = await Patient.findById(id).populate("vitals");
     }
 
     // If not found, try by hospital patientId
     if (!patient) {
-      patient = await Patient.findOne({ patientId: id });
+      patient = await Patient.findOne({ patientId: id }).populate("vitals");
     }
 
     if (!patient) {

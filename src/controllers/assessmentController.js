@@ -8,7 +8,7 @@ import Patient from "../models/Patient.js";
  */
 export const createAssessment = async (req, res) => {
   try {
-    const { patientId, healthStatus, onDiet, onDrugs, visitDate } = req.body;
+    const { patientId, healthStatus, onDiet, onDrugs, visitDate, comments } = req.body;
 
     // Ensure patient exists
     const patient = await Patient.findOne({ patientId });
@@ -25,7 +25,8 @@ export const createAssessment = async (req, res) => {
       healthStatus,
       onDiet,
       onDrugs,
-      visitDate
+      visitDate,
+      comments // Include comments field
       // BMI logic handled in pre-save hook
     });
 
@@ -127,6 +128,7 @@ export const updateAssessment = async (req, res) => {
     if (req.body.visitDate) assessment.visitDate = req.body.visitDate;
     if (req.body.onDiet) assessment.onDiet = req.body.onDiet;
     if (req.body.onDrugs) assessment.onDrugs = req.body.onDrugs;
+    if (req.body.comments) assessment.comments = req.body.comments; // Update comments field
 
     // Save triggers pre-save hook for BMI-based logic
     await assessment.save();

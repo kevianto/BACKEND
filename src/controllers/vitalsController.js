@@ -8,23 +8,40 @@ import Patient from "../models/Patient.js";
  */
 export const createVitals = async (req, res) => {
   try {
-    const { patientId, height, weight } = req.body;
+    console.log("Received vitals data:", req.body);
+
+    const { patientId, height, weight, recordedAt } = req.body;
 
     // Ensure patient exists
     const patient = await Patient.findOne({ patientId });
     if (!patient) {
+      console.log(`Patient with patientId ${patientId} not found.`);
       return res.status(404).json({
         success: false,
         message: "Patient not found"
       });
     }
 
-    const vitals = await Vitals.create({
+    const vitalsData = {
       patient: patient._id,
       height,
-      weight
-      // bmiStatus is auto-calculated in the model
-    });
+      weight,
+    };
+
+    // If recordedAt is provided and valid, use it. Otherwise, model default will apply.
+    if (recordedAt) {
+      const parsedDate = new Date(recordedAt);
+      if (isNaN(parsedDate.getTime())) {
+        console.log(`Invalid recordedAt date format: ${recordedAt}`);
+        return res.status(400).json({
+          success: false,
+          message: "Invalid recordedAt date format. Please use a valid date string."
+        });
+      }
+      vitalsData.recordedAt = parsedDate;
+    }
+
+    const vitals = await Vitals.create(vitalsData);
 
     res.status(201).json({
       success: true,
@@ -33,9 +50,18 @@ export const createVitals = async (req, res) => {
     });
 
   } catch (error) {
+    console.error("Error creating vitals record:", error);
+    // Mongoose validation errors
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(val => val.message);
+      return res.status(400).json({
+        success: false,
+        message: messages.join(', ')
+      });
+    }
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || "Server Error"
     });
   }
 };
@@ -117,7 +143,6 @@ export const updateVitals = async (req, res) => {
       {
         height: req.body.height,
         weight: req.body.weight
-        // bmiStatus will auto-update when using a save hook if we use save()
       },
       { new: true, runValidators: true }
     );
@@ -129,9 +154,8 @@ export const updateVitals = async (req, res) => {
       });
     }
 
-    // Recalculate BMI status if height/weight changed
-    vitals.height = req.body.height;
-    vitals.weight = req.body.weight;
+    // Recalculate BMI if height/weight changed. findByIdAndUpdate bypasses pre-save hooks,
+    // so we need to save the document explicitly to trigger the hook.
     await vitals.save();
 
     res.status(200).json({

@@ -6,11 +6,12 @@ import {
   updateVitals,
   deleteVitals
 } from "../controllers/vitalsController.js";
+import { protect } from "../middlewares/authMiddleware.js"; // Import protect middleware
 
 const router = express.Router();
 
-// Create a new vitals record
-router.post("/", createVitals);
+// Create a new vitals record (protected route)
+router.post("/", protect, createVitals);
 
 // Get all vitals records
 router.get("/", getAllVitals);
@@ -25,3 +26,5 @@ router.put("/:id", updateVitals);
 router.delete("/:id", deleteVitals);
 
 export default router;
+
+

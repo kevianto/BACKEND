@@ -34,6 +34,9 @@ const AssessmentSchema = new mongoose.Schema(
     recordedAt: {
       type: Date,
       default: Date.now
+    },
+    comments: {
+      type: String
     }
   },
   {
@@ -46,7 +49,7 @@ const AssessmentSchema = new mongoose.Schema(
  * - Normal/Underweight: check diet, drugs = N/A
  * - Overweight/Obese: check drugs, diet = N/A
  */
-AssessmentSchema.pre("save", async function (next) {
+AssessmentSchema.pre("save", async function () {
   try {
     const Vitals = mongoose.model("Vitals");
 
@@ -65,11 +68,13 @@ AssessmentSchema.pre("save", async function (next) {
         if (!this.onDrugs) this.onDrugs = "No"; // default drugs to No if not provided
       }
     }
-
-    next();
   } catch (err) {
-    next(err);
+    // Mongoose will catch the error thrown by an async hook
+    throw err;
   }
 });
 
 export default mongoose.model("Assessment", AssessmentSchema);
+
+
+

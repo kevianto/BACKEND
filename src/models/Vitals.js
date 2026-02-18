@@ -20,10 +20,8 @@ const VitalsSchema = new mongoose.Schema(
       min: 0
     },
 
-    bmiStatus: {
-      type: String,
-      enum: ["Underweight", "Normal", "Overweight", "Obese"],
-      default: "Normal"
+    bmi: {
+      type: Number // Store the raw BMI value
     },
 
     recordedAt: {
@@ -37,19 +35,13 @@ const VitalsSchema = new mongoose.Schema(
 );
 
 /**
- * Automatically calculate BMI status before saving
+ * Automatically calculate BMI before saving
  */
-VitalsSchema.pre("save", function (next) {
+VitalsSchema.pre("save", function () {
   if (this.height && this.weight) {
     const heightInMeters = this.height / 100;
-    const bmi = this.weight / (heightInMeters * heightInMeters);
-
-    if (bmi < 18.5) this.bmiStatus = "Underweight";
-    else if (bmi >= 18.5 && bmi < 25) this.bmiStatus = "Normal";
-    else if (bmi >= 25 && bmi < 30) this.bmiStatus = "Overweight";
-    else this.bmiStatus = "Obese";
+    this.bmi = this.weight / (heightInMeters * heightInMeters);
   }
-  next();
 });
 
 export default mongoose.model("Vitals", VitalsSchema);

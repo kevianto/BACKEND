@@ -37,3 +37,11 @@ export const validateLogin = (req, res, next) => {
   }
   next();
 };
+
+export const protect = (req, res, next) => {
+  // This is a placeholder for actual authentication logic.
+  // In a real application, you would verify a token (e.g., JWT) here.
+  // For now, we just call next() to proceed.
+  console.log("Auth middleware: protect called");
+  next();
+};
